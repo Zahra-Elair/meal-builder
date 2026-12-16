@@ -11,6 +11,7 @@ import { cx } from "./ui";
 export type Basis = "serving" | "100";
 
 export function portionCaption(food: Food, basis: Basis): string {
+  if (food.recipe) return "per portion";
   if (basis === "100") return `per 100 ${food.baseUnit}`;
   const s = defaultServing(food);
   return namesItsAmount(s.name, food.baseUnit) ? `per ${s.name}` : `per ${s.name} (${formatAmount(s.amount, food.baseUnit)})`;
@@ -20,6 +21,8 @@ export function FoodCard({ food, basis = "serving", onOpen }: { food: Food; basi
   const { dispatch, countByFood } = useDraft();
   const { favourites } = useAppData();
   const [pulse, setPulse] = useState(0);
+  // Dishes are always shown per portion: their weight changes with cooking.
+  if (food.recipe) basis = "serving";
   const n = basis === "100" ? nutrientsForAmount(food.per100, 100) : nutrientsForServing(food, defaultServing(food));
   const inMeal = countByFood.get(food.id);
 

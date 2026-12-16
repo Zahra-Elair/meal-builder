@@ -1,7 +1,8 @@
 // Converts raw JSON bodies into validated repository inputs.
-import type { CustomFoodInput, MealInput, SavedMealInput } from "./repo";
+import type { CustomFoodInput, MealInput, RecipeInput, SavedMealInput } from "./repo";
 import * as v from "./validate";
-import type { Targets } from "../lib/types";
+import { estimatedIngredient, ingredientFromFood, MAX_INGREDIENT_AMOUNT, MAX_PORTIONS, MAX_RECIPE_INGREDIENTS, plausiblePer100 } from "../lib/recipe";
+import type { Food, Targets } from "../lib/types";
 
 export function customFood(body: unknown): CustomFoodInput {
   const o = v.obj(body);
@@ -61,4 +62,34 @@ export function targets(raw: unknown): Targets {
     out[key] = v.num(val, `${key} target`, { positive: true, max: limits[key] });
   }
   return out;
+}
+
+/**
+ * A user's recipe. Library ingredients are re-valued here from the library (the browser only
+ * sends ids and amounts); estimated ingredients must carry plausible per-100 g values.
+ */
+export function recipe(body: unknown, lookup: (id: string) => Food | null): RecipeInput {
+  const o = v.obj(body);
+  const raw = Array.isArray(o.ingredients) ? o.ingredients : [];
+  if (raw.length === 0) throw new v.ValidationError("Add at least one ingredient");
+  if (raw.length > MAX_RECIPE_INGREDIENTS) throw new v.ValidationError("Too many ingredients");
+  const ingredients = raw.map((r, i) => {
+    const io = v.obj(r, `ingredient ${i + 1}`);
+    const amount = v.num(io.amount, `Amount of ingredient ${i + 1}`, { positive: true, max: MAX_INGREDIENT_AMOUNT });
+    if (typeof io.foodId === "string" && io.foodId) {
+      const food = lookup(io.foodId);
+      if (!food) throw new v.ValidationError(`Ingredient ${i + 1} is not in the food library`);
+      if (food.recipe) throw new v.ValidationError(`${food.name} is itself a recipe; add its ingredients instead`);
+      return ingredientFromFood(food, amount);
+    }
+    const name = v.reqStr(io.name, `Name of ingredient ${i + 1}`, 80);
+    const per100 = plausiblePer100(v.obj(io.per100, `values of ${name}`) as Record<string, unknown>);
+    if (!per100) throw new v.ValidationError(`The values for ${name} don't look right`);
+    return estimatedIngredient(name, amount, per100);
+  });
+  return {
+    name: v.reqStr(o.name, "Recipe name", 80),
+    emoji: v.str(o.emoji, "Icon", { max: 16, optional: true }) ?? "🍲",
+    recipe: { portions: Math.round(v.num(o.portions, "Portions", { positive: true, max: MAX_PORTIONS })) || 1, ingredients },
+  };
 }

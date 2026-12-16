@@ -16,8 +16,10 @@ import type {
   Serving,
   Targets,
   UserProfile,
+  Recipe,
   VerificationStatus,
 } from "../lib/types";
+import { recipeFoodValues, recipeNote, RECIPE_STATE } from "../lib/recipe";
 import { transaction } from "./db";
 import { ValidationError, type ItemInput } from "./validate";
 
@@ -49,6 +51,7 @@ interface FoodRow {
   verification_status: VerificationStatus;
   default_serving_id: string | null;
   deleted_at: string | null;
+  recipe_json: string | null;
 }
 
 interface ServingRow {
@@ -77,6 +80,7 @@ function toFood(row: FoodRow, servings: ServingRow[]): Food {
     isCustom: row.owner_id !== null,
     servings: list,
     defaultServingId: row.default_serving_id ?? list[0]?.id ?? "",
+    recipe: row.recipe_json ? (JSON.parse(row.recipe_json) as Recipe) : null,
   };
 }
 
@@ -120,10 +124,10 @@ export interface CustomFoodInput {
   verification: Extract<VerificationStatus, "label" | "user">;
 }
 
-function writeServings(db: DatabaseSync, foodId: string, unit: BaseUnit, servings: CustomFoodInput["servings"]) {
+function writeServings(db: DatabaseSync, foodId: string, unit: BaseUnit, servings: CustomFoodInput["servings"], add100 = true) {
   db.prepare("DELETE FROM servings WHERE food_id = ?").run(foodId);
   const list = [...servings];
-  if (!list.some((s) => s.name === `100 ${unit}`)) list.push({ name: `100 ${unit}`, amount: 100, isDefault: false });
+  if (add100 && !list.some((s) => s.name === `100 ${unit}`)) list.push({ name: `100 ${unit}`, amount: 100, isDefault: false });
   const defaultIndex = Math.max(0, list.findIndex((s) => s.isDefault));
   const insert = db.prepare("INSERT INTO servings (id, food_id, name, amount, is_default, sort_order) VALUES (?, ?, ?, ?, ?, ?)");
   let defaultId = "";
@@ -166,6 +170,48 @@ export function updateCustomFood(db: DatabaseSync, userId: string, id: string, i
     writeServings(db, id, input.baseUnit, input.servings);
   });
   return getFood(db, userId, id)!;
+}
+
+// ---------------------------------------------------------------------------- Recipes
+
+export interface RecipeInput {
+  name: string;
+  emoji: string;
+  recipe: Recipe;
+}
+
+/** A user's own dish, stored as a custom food whose values come from its ingredients. */
+export function createRecipe(db: DatabaseSync, userId: string, input: RecipeInput): Food {
+  const id = randomUUID();
+  const now = nowIso();
+  transaction(db, () => {
+    db.prepare(
+      `INSERT INTO foods (id, owner_id, name, brand, description, emoji, image_url, base_unit, kcal_100, protein_100,
+        carbs_100, fat_100, fibre_100, tags_json, state, data_source, verification_status, default_serving_id, created_at, updated_at, recipe_json)
+       VALUES (?, ?, ?, NULL, '', '', NULL, 'g', 0, 0, 0, 0, 0, '[]', ?, '', 'recipe', NULL, ?, ?, NULL)`,
+    ).run(id, userId, input.name, RECIPE_STATE, now, now);
+    writeRecipe(db, userId, id, input);
+  });
+  return getFood(db, userId, id)!;
+}
+
+export function updateRecipe(db: DatabaseSync, userId: string, id: string, input: RecipeInput): Food {
+  const existing = getFood(db, userId, id);
+  if (!existing || !existing.isCustom || !existing.recipe) throw new NotFoundError("Recipe not found");
+  transaction(db, () => writeRecipe(db, userId, id, input));
+  return getFood(db, userId, id)!;
+}
+
+function writeRecipe(db: DatabaseSync, userId: string, id: string, input: RecipeInput) {
+  const { per100, servings } = recipeFoodValues(input.recipe);
+  const estimated = input.recipe.ingredients.some((i) => i.estimated);
+  db.prepare(
+    `UPDATE foods SET name=?, description=?, emoji=?, kcal_100=?, protein_100=?, carbs_100=?, fat_100=?, fibre_100=?,
+      data_source=?, recipe_json=?, updated_at=? WHERE id=? AND owner_id=?`,
+  ).run(input.name, recipeNote(input.recipe), input.emoji, per100.kcal, per100.protein, per100.carbs, per100.fat, per100.fibre,
+    `Your recipe, calculated from ${input.recipe.ingredients.length} ingredients${estimated ? " (some estimated by AI)" : " in the food library"}`,
+    JSON.stringify(input.recipe), nowIso(), id, userId);
+  writeServings(db, id, "g", servings, false);
 }
 
 /** Soft delete: logged meals keep their snapshot; templates using it become un-reusable lines. */

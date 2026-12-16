@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, CalendarDays, ChevronRight, Home, Plus, Salad, UserRound, UtensilsCrossed } from "lucide-react";
+import { BookOpen, CalendarDays, ChefHat, ChevronRight, Home, Plus, Salad, UserRound, UtensilsCrossed } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -12,6 +12,7 @@ import { cx } from "./ui";
 const NAV = [
   { href: "/", label: "Home", icon: Home },
   { href: "/foods", label: "Food Library", short: "Foods", icon: Salad },
+  { href: "/recipes", label: "Recipes", short: "Recipes", icon: ChefHat, desktopOnly: true },
   { href: "/build", label: "Build Meal", short: "Build", icon: Plus, primary: true },
   { href: "/day", label: "Daily Dashboard", short: "Day", icon: CalendarDays },
   { href: "/meals", label: "My Meals", short: "Meals", icon: BookOpen },
@@ -109,7 +110,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       >
         <div className="mx-auto grid max-w-md grid-cols-5">
-          {NAV.filter((n) => n.href !== "/profile").map((item) => {
+          {NAV.filter((n) => n.href !== "/profile" && !("desktopOnly" in n)).map((item) => {
             const active = isActive(pathname, item.href);
             const Icon = item.icon;
             return (

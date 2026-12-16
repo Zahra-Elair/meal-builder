@@ -73,7 +73,12 @@ function FoodDetailBody({ food, onClose, onEdit }: { food: Food; onClose: () => 
             Sign in to save favourites
           </Link>
         )}
-        {food.isCustom && onEdit && (
+        {food.isCustom && food.recipe && (
+          <Link href={`/recipes?edit=${food.id}`} onClick={onClose} className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-muted hover:bg-soft hover:text-ink">
+            <Pencil className="size-4" /> Edit recipe
+          </Link>
+        )}
+        {food.isCustom && !food.recipe && onEdit && (
           <Button variant="ghost" size="sm" onClick={() => onEdit(food)}>
             <Pencil className="size-4" /> Edit food
           </Button>
@@ -106,7 +111,9 @@ function FoodDetailBody({ food, onClose, onEdit }: { food: Food; onClose: () => 
         </p>
       )}
 
-      <section className="mt-5">
+      {food.recipe && <RecipeIngredients food={food} />}
+
+      <section className={cx("mt-5", food.recipe && "hidden")}>
         <h4 className="text-sm font-medium">Per 100 {food.baseUnit}</h4>
         <dl className="mt-2 divide-y divide-line rounded-2xl ring-1 ring-line">
           {[
@@ -153,6 +160,33 @@ function FoodDetailBody({ food, onClose, onEdit }: { food: Food; onClose: () => 
         </Button>
       </div>
     </div>
+  );
+}
+
+function RecipeIngredients({ food }: { food: Food }) {
+  const recipe = food.recipe!;
+  const verification = VERIFICATION_LABEL[food.verification];
+  return (
+    <section className="mt-5">
+      <h4 className="text-sm font-medium">
+        Ingredients <span className="font-normal text-muted">· whole recipe, {recipe.portions} {recipe.portions === 1 ? "portion" : "portions"}</span>
+      </h4>
+      <ul className="mt-2 divide-y divide-line rounded-2xl ring-1 ring-line">
+        {recipe.ingredients.map((i, idx) => (
+          <li key={idx} className="flex items-center justify-between gap-3 px-4 py-2 text-sm">
+            <span className="min-w-0">
+              <span className="tabular text-muted">{formatNumber(i.amount, 0)} {i.unit}</span> {i.name}
+              {i.estimated && <span className="ml-1.5 rounded-full bg-soft px-1.5 py-0.5 text-[11px] text-muted">AI estimate</span>}
+            </span>
+            <Energy kcal={i.nutrients.kcal} className="tabular shrink-0 text-muted" />
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 text-xs text-muted">
+        <span className={cx("mr-2 inline-block rounded-full px-2 py-0.5 font-medium", verification.tone)}>{verification.label}</span>
+        {food.dataSource}.
+      </div>
+    </section>
   );
 }
 

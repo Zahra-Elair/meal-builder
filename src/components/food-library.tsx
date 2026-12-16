@@ -23,7 +23,7 @@ const SORTS: { value: Sort; label: string }[] = [
 ];
 
 /** Special filters next to the tag-driven collections. */
-const SPECIAL = { all: "All foods", favourites: "Favourites", mine: "My foods", packaged: "Packaged products" } as const;
+const SPECIAL = { all: "All foods", favourites: "Favourites", mine: "My foods", packaged: "Packaged products", recipes: "Recipes" } as const;
 const PAGE = 60;
 const isPackaged = (f: Food) => f.verification === "community-label";
 
@@ -61,6 +61,7 @@ export function FoodLibrary({
     if (category === "favourites") list = list.filter((f) => favourites.has(f.id));
     else if (category === "mine") list = list.filter((f) => f.isCustom);
     else if (category === "packaged") list = list.filter(isPackaged);
+    else if (category === "recipes") list = list.filter((f) => !!f.recipe);
     else if (category !== "all") list = list.filter((f) => f.tags.includes(category));
     list = searchFoods(list, q);
     if (sort !== "name" || !q) {
@@ -87,6 +88,7 @@ export function FoodLibrary({
   const cat = CATEGORY_BY_ID.get(category);
   const chips: { id: string; label: string; icon?: string }[] = [
     { id: "all", label: SPECIAL.all },
+    { id: "recipes", label: SPECIAL.recipes },
     { id: "packaged", label: SPECIAL.packaged, icon: "🛒" },
     ...(user ? [{ id: "favourites", label: SPECIAL.favourites, icon: "♥" }, { id: "mine", label: SPECIAL.mine, icon: "✎" }] : []),
     ...CATEGORIES.map((c) => ({ id: c.id, label: c.name, icon: c.icon })),

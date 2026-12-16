@@ -132,4 +132,10 @@ CREATE INDEX saved_meal_items_meal ON saved_meal_items(saved_meal_id);
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `,
   },
+  {
+    // Recipes: foods made of other foods. The ingredient list (with each ingredient's values)
+    // is stored as JSON next to the dish's calculated per-100 values.
+    version: 2,
+    sql: `ALTER TABLE foods ADD COLUMN recipe_json TEXT;`,
+  },
 ];

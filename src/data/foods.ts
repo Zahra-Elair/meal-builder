@@ -16,7 +16,7 @@
 // Adding foods: append an entry here and restart the app (or run `npm run db:seed`).
 // No other code changes are needed.
 
-import type { BaseUnit, VerificationStatus } from "@/lib/types";
+import type { BaseUnit, Recipe, VerificationStatus } from "@/lib/types";
 
 export interface SeedServing {
   name: string;
@@ -39,6 +39,8 @@ export interface SeedFood {
   dataSource: string;
   verification: VerificationStatus;
   description?: string;
+  /** Dishes only: the ingredients the values were calculated from. */
+  recipe?: Recipe;
 }
 
 const USDA = (description: string) => `USDA FoodData Central (SR Legacy): ${description}`;
@@ -327,4 +329,75 @@ export const SEED_FOODS: SeedFood[] = [
     [{ name: "medium doughnut", amount: 45 }],
     USDA("Doughnuts, cake-type, plain, sugared or glazed (FDC 174992)"),
     { description: `Generic sugared doughnut; homemade bambalouni varies. ${TYPICAL_PORTION}` }),
+  // ---------------------------------------------------------------- Cooking ingredients (used by recipes)
+  food("lamb-shoulder-raw", "Lamb shoulder (raw, boneless)", "🍖", "raw", ["protein", "tunisian"], [244, 17.07, 0, 18.96, 0],
+    [{ name: "portion (150 g)", amount: 150 }],
+    USDA("Lamb, shoulder, whole (arm and blade), separable lean and fat, trimmed to 1/8\" fat, choice, raw (FDC 172553)"),
+    { description: "Weigh the meat without the bone." }),
+  food("beef-stew-raw", "Beef, stewing cubes (raw)", "🥩", "raw", ["protein"], [128, 21.75, 0.16, 4.48, 0],
+    [{ name: "portion (150 g)", amount: 150 }],
+    USDA("Beef, chuck for stew, separable lean and fat, all grades, raw (FDC 171206)")),
+  food("beef-mince-raw", "Beef mince, 15% fat (raw)", "🥩", "raw", ["protein"], [215, 18.59, 0, 15, 0],
+    [{ name: "portion (125 g)", amount: 125 }],
+    USDA("Beef, ground, 85% lean meat / 15% fat, raw (FDC 171796)")),
+  food("chicken-thigh-raw", "Chicken thigh with skin (raw, boneless)", "🍗", "raw", ["protein"], [221, 16.52, 0.25, 16.61, 0],
+    [{ name: "thigh, boneless", amount: 110 }],
+    USDA("Chicken, broilers or fryers, thigh, meat and skin, raw (FDC 172385)"), { description: `Weigh the meat without the bone. ${TYPICAL_PORTION}` }),
+  food("potato-raw", "Potato (raw)", "🥔", "raw", ["carbs", "tunisian"], [77, 2.05, 17.49, 0.09, 2.1],
+    [{ name: "medium potato", amount: 213 }, { name: "small potato", amount: 170 }],
+    USDA("Potatoes, flesh and skin, raw (FDC 170026)")),
+  food("pumpkin", "Pumpkin (raw)", "🎃", "raw", ["vegetable", "low-calorie"], [26, 1, 6.5, 0.1, 0.5],
+    [{ name: "cup, cubed", amount: 116 }],
+    USDA("Pumpkin, raw (FDC 168448)")),
+  food("bell-pepper-green", "Bell pepper, green", "🫑", "raw", ["vegetable", "low-calorie", "tunisian"], [20, 0.86, 4.64, 0.17, 1.7],
+    [{ name: "medium pepper", amount: 119 }],
+    USDA("Peppers, sweet, green, raw (FDC 170427)")),
+  food("chili-green", "Green chilli pepper (hot)", "🌶️", "raw", ["vegetable", "low-calorie", "tunisian"], [40, 2, 9.46, 0.2, 1.5],
+    [{ name: "pepper", amount: 45 }],
+    USDA("Peppers, hot chili, green, raw (FDC 170497)")),
+  food("peas-green", "Green peas (raw)", "🫛", "raw", ["vegetable", "fibre"], [81, 5.42, 14.45, 0.4, 5.7],
+    [{ name: "cup", amount: 145 }],
+    USDA("Peas, green, raw (FDC 170419)")),
+  food("garlic", "Garlic", "🧄", "raw", ["vegetable", "tunisian"], [149, 6.36, 33.06, 0.5, 2.1],
+    [{ name: "clove", amount: 3 }],
+    USDA("Garlic, raw (FDC 169230)")),
+  food("parsley", "Parsley, fresh", "🌿", "raw", ["vegetable", "low-calorie", "tunisian"], [36, 2.97, 6.33, 0.79, 3.3],
+    [{ name: "tbsp, chopped", amount: 3.8 }, { name: "handful", amount: 15 }],
+    USDA("Parsley, fresh (FDC 170416)"), { description: TYPICAL_PORTION }),
+  food("lemon-juice", "Lemon juice", "🍋", "raw", ["low-calorie"], [22, 0.35, 6.9, 0.24, 0.3],
+    [{ name: "tbsp", amount: 15 }, { name: "juice of 1 lemon", amount: 48 }],
+    USDA("Lemon juice, raw (FDC 167747)")),
+  food("harissa", "Harissa (Cap Bon style)", "🌶️", null, ["tunisian", "low-calorie"], [72, 3, 10.7, 1.5, 3],
+    [{ name: "tsp", amount: 5 }, { name: "tbsp", amount: 15 }],
+    "Typical values printed on Tunisian \"Harissa du Cap Bon\" labels (Sicam, Jouda, Zgolli, Le Phare du Cap Bon and others, via Open Food Facts)",
+    { verification: "typical-label", description: "Brands differ a little (about 65–80 kcal per 100 g); oil-topped jars have more fat." }),
+  food("cumin", "Cumin, ground", "🫙", "dry", ["tunisian"], [375, 17.81, 44.24, 22.27, 10.5],
+    [{ name: "tsp", amount: 2.1 }, { name: "tbsp", amount: 6 }],
+    USDA("Spices, cumin seed (FDC 170923)")),
+  food("butter", "Butter, salted", "🧈", null, ["dairy"], [717, 0.85, 0.06, 81.11, 0],
+    [{ name: "tbsp", amount: 14.2 }, { name: "tsp", amount: 4.7 }],
+    USDA("Butter, salted (FDC 173410)")),
+  food("swiss-cheese", "Swiss cheese (gruyère-style)", "🧀", null, ["dairy", "protein"], [393, 26.96, 1.44, 30.99, 0],
+    [{ name: "slice", amount: 28 }, { name: "cup, grated", amount: 108 }],
+    USDA("Cheese, swiss (FDC 171251)")),
+  food("sunflower-oil", "Sunflower oil", "🌻", null, ["healthy-fats"], [884, 0, 0, 100, 0],
+    [{ name: "tbsp", amount: 13.6 }, { name: "tsp", amount: 4.5 }],
+    USDA("Oil, sunflower, linoleic (less than 60%) (FDC 171017)")),
+  food("sugar", "Sugar, white", "🍬", null, ["carbs"], [387, 0, 99.98, 0, 0],
+    [{ name: "tsp", amount: 4.2 }, { name: "tbsp", amount: 12.5 }, { name: "sugar cube", amount: 4 }],
+    USDA("Sugars, granulated (FDC 169655)")),
+  food("flour-white", "Wheat flour, white", "🌾", "dry", ["carbs"], [364, 10.33, 76.31, 0.98, 2.7],
+    [{ name: "cup", amount: 125 }, { name: "tbsp", amount: 7.8 }],
+    USDA("Wheat flour, white, all-purpose, enriched, bleached (FDC 168894)")),
+  food("semolina", "Semolina (dry)", "🌾", "dry", ["carbs", "tunisian"], [360, 12.68, 72.83, 1.05, 3.9],
+    [{ name: "cup", amount: 167 }, { name: "tbsp", amount: 10.4 }],
+    USDA("Semolina, enriched (FDC 169715)")),
+  food("bulgur-dry", "Bulgur / frik, cracked wheat (dry)", "🌾", "dry", ["carbs", "fibre", "tunisian"], [342, 12.29, 75.87, 1.33, 12.5],
+    [{ name: "cup", amount: 140 }, { name: "tbsp", amount: 8.8 }],
+    USDA("Bulgur, dry (FDC 170688)"),
+    { description: "Frik (green cracked wheat) has no USDA entry; bulgur is the closest cracked-wheat match and has very similar values." }),
+  food("brik-sheet", "Brik pastry sheet (malsouka)", "🫓", null, ["carbs", "tunisian"], [299, 7.1, 52.6, 6, 1.9],
+    [{ name: "sheet", amount: 20 }],
+    USDA("Phyllo dough (FDC 172791)"),
+    { description: `Malsouka has no USDA entry; phyllo is the closest thin wheat pastry. Frying oil is not included. ${TYPICAL_PORTION}` }),
 ];

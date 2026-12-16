@@ -24,7 +24,6 @@ const SYNONYMS: Record<string, string[]> = {
   capsicum: ["pepper"],
   cantaloupe: ["melon"],
   pb: ["peanut"],
-  lablabi: ["chickpeas"],
   ful: ["fava"],
   foul: ["fava"],
   khobz: ["baguette", "bread"],

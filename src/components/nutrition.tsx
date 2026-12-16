@@ -179,4 +179,5 @@ export const VERIFICATION_LABEL: Record<Food["verification"], { label: string; t
   label: { label: "From your label", tone: "bg-soft text-muted" },
   user: { label: "Your values", tone: "bg-soft text-muted" },
   "community-label": { label: "Community label values", tone: "bg-soft text-muted" },
+  recipe: { label: "Calculated from ingredients", tone: "bg-soft text-muted" },
 };

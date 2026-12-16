@@ -24,7 +24,9 @@ export type VerificationStatus =
   /** Entered by the user without a stated source. */
   | "user"
   /** Packaged product label values typed in by Open Food Facts contributors. */
-  | "community-label";
+  | "community-label"
+  /** A dish: the sum of its ingredients' values, divided into portions. */
+  | "recipe";
 
 export interface Serving {
   id: string;
@@ -54,6 +56,28 @@ export interface Food {
   isCustom: boolean;
   servings: Serving[];
   defaultServingId: string;
+  /** Set for dishes made of other foods. */
+  recipe?: Recipe | null;
+}
+
+/** One ingredient of a recipe, weighed as it goes into the pot (raw meat, dry couscous…). */
+export interface RecipeIngredient {
+  /** Library food, or null when the AI estimated an ingredient the library doesn't have. */
+  foodId: string | null;
+  name: string;
+  /** Amount in the ingredient's base unit for the whole recipe. */
+  amount: number;
+  unit: BaseUnit;
+  /** Nutrients for `amount`. */
+  nutrients: Nutrients;
+  /** True when the values are an AI estimate rather than library values. */
+  estimated: boolean;
+}
+
+export interface Recipe {
+  /** How many portions the whole recipe makes. */
+  portions: number;
+  ingredients: RecipeIngredient[];
 }
 
 export type MealType = "breakfast" | "lunch" | "dinner" | "snack" | "custom";

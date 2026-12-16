@@ -3,9 +3,14 @@ import { createHash } from "node:crypto";
 import { SEED_FOODS, type SeedFood } from "../data/foods";
 import { offSeedFoods, type CuratedProduct } from "../data/off";
 import offTunisia from "../data/off-tunisia.json";
+import { recipeSeedFoods, TUNISIAN_RECIPES } from "../data/recipes";
 
-/** Everything in the public library: the hand-checked generic foods, then packaged products. */
-export const LIBRARY_FOODS: SeedFood[] = [...SEED_FOODS, ...offSeedFoods(offTunisia.products as CuratedProduct[])];
+/** Everything in the public library: the hand-checked generic foods, Tunisian dishes made from them, then packaged products. */
+export const LIBRARY_FOODS: SeedFood[] = [
+  ...SEED_FOODS,
+  ...recipeSeedFoods(TUNISIAN_RECIPES, SEED_FOODS),
+  ...offSeedFoods(offTunisia.products as CuratedProduct[]),
+];
 
 const FRACTIONS: Record<string, string> = { "½": " half ", "¼": " quarter ", "¾": " three-quarter ", "⅛": " eighth " };
 
@@ -41,15 +46,15 @@ export function seedFoods(db: DatabaseSync, force = false): { applied: boolean; 
   const upsertFood = db.prepare(`
     INSERT INTO foods (id, owner_id, name, brand, description, emoji, image_url, base_unit,
       kcal_100, protein_100, carbs_100, fat_100, fibre_100, tags_json, state, data_source,
-      verification_status, default_serving_id, created_at, updated_at, deleted_at)
-    VALUES (?, NULL, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+      verification_status, default_serving_id, created_at, updated_at, deleted_at, recipe_json)
+    VALUES (?, NULL, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
     ON CONFLICT(id) DO UPDATE SET
       name=excluded.name, brand=excluded.brand, base_unit=excluded.base_unit, description=excluded.description, emoji=excluded.emoji,
       kcal_100=excluded.kcal_100, protein_100=excluded.protein_100, carbs_100=excluded.carbs_100,
       fat_100=excluded.fat_100, fibre_100=excluded.fibre_100, tags_json=excluded.tags_json,
       state=excluded.state, data_source=excluded.data_source,
       verification_status=excluded.verification_status, default_serving_id=excluded.default_serving_id,
-      updated_at=excluded.updated_at, deleted_at=NULL`);
+      updated_at=excluded.updated_at, deleted_at=NULL, recipe_json=excluded.recipe_json`);
   const deleteServings = db.prepare("DELETE FROM servings WHERE food_id = ?");
   const insertServing = db.prepare(
     "INSERT INTO servings (id, food_id, name, amount, is_default, sort_order) VALUES (?, ?, ?, ?, ?, ?)",
@@ -63,16 +68,16 @@ export function seedFoods(db: DatabaseSync, force = false): { applied: boolean; 
       const def = servings.find((s) => s.isDefault) ?? servings[0];
       const [kcal, protein, carbs, fat, fibre] = f.per100;
       upsertFood.run(f.id, f.name, f.brand ?? null, f.description ?? null, f.emoji, f.baseUnit ?? "g", kcal, protein, carbs, fat, fibre,
-        JSON.stringify(f.tags), f.state, f.dataSource, f.verification, def.id, now, now);
+        JSON.stringify(f.tags), f.state, f.dataSource, f.verification, def.id, now, now, f.recipe ? JSON.stringify(f.recipe) : null);
       // Meal items snapshot serving sizes, so replacing serving rows never alters history.
       deleteServings.run(f.id);
       for (const s of servings) insertServing.run(s.id, f.id, s.name, s.amount, s.id === def.id ? 1 : 0, s.order);
     }
-    // Packaged products dropped from a newer import are hidden, not deleted, so meals that
+    // Packaged products and recipes dropped from a newer version are hidden, not deleted, so meals that
     // used them keep working.
     const ids = new Set(LIBRARY_FOODS.map((f) => f.id));
     const hide = db.prepare("UPDATE foods SET deleted_at = ? WHERE id = ?");
-    for (const row of db.prepare("SELECT id FROM foods WHERE owner_id IS NULL AND deleted_at IS NULL AND id LIKE 'off-%'").all() as { id: string }[]) {
+    for (const row of db.prepare("SELECT id FROM foods WHERE owner_id IS NULL AND deleted_at IS NULL AND (id LIKE 'off-%' OR id LIKE 'recipe-%')").all() as { id: string }[]) {
       if (!ids.has(row.id)) hide.run(now, row.id);
     }
     db.prepare("INSERT INTO meta (key, value) VALUES ('seed_hash', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(hash);

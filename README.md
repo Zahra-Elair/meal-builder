@@ -53,6 +53,15 @@ In the meal builder you can type what you ate, for example *"2 boiled eggs, a sl
 
 The model only chooses foods and portions from the library catalogue. Every id it returns is checked on the server (`fromAiItems` in `src/lib/meal-text.ts`), unknown foods are shown as "not in your library", and all nutrition comes from the library's stored values, never from the model. If the provider fails, the app falls back to built-in matching. The key stays on the server (`src/server/ai.ts`, route `POST /api/ai/meal-text`).
 
+## Recipes
+
+The Recipes page (`/recipes`) has 15 typical Tunisian dishes (couscous, lablabi, ojja, brik, makarouna, kafteji, chorba frik and more) and lets people describe their own.
+
+- **Tunisian recipes** (`src/data/recipes.ts`) list their ingredients in grams for the whole pot. Nutrition is never typed in: it is calculated from the library values of those ingredients, then divided into portions. Water and salt are left out.
+- **Your own recipe**: describe it in words ("fish couscous for 6: 500 g couscous, 1 kg grouper, 2 onions…"). The AI reader (`/api/ai/recipe-text`) matches ingredients to library foods, works out amounts that aren't stated (shown with ≈), and, only for ingredients the library doesn't have, estimates per-100 g values. Those estimates are checked for plausibility and marked "AI estimate" everywhere. The user checks every line before saving; library ingredients are re-valued on the server.
+- A recipe is stored as a food (with its ingredient list in `recipe_json`) whose servings are "portion" and "whole recipe", so it works in the meal builder, the library and "Describe your meal" like any other food. Cooking changes the weight but not the calories, so dishes are only offered per portion.
+- Without an AI provider, a basic reader matches library ingredients and leaves unknown ones for the user.
+
 ## Packaged products (Open Food Facts)
 
 Besides the hand-checked basic foods in `src/data/foods.ts`, the library includes packaged products sold in Tunisia, imported from [Open Food Facts](https://world.openfoodfacts.org), the free, collaborative database of food labels. They live in `src/data/off-tunisia.json` and appear under **Packaged products** in the library and in search, labelled *Community label values* with a link to each product page.
@@ -114,7 +123,7 @@ Recently used foods are derived from logged meals.
 
 ## Food data: sources and assumptions
 
-The basic library (`src/data/foods.ts`, 80 foods) covers the spec's priority list, Tunisian staples (couscous, chickpeas for lablabi, fava beans, Deglet Nour dates, tuna in oil, sardines, olive oil, olives, tomato paste, baguette) and common café items (espresso, cappuccino, tea, croissant, sponge cake, doughnut). Packaged products come from Open Food Facts (see above).
+The basic library (`src/data/foods.ts`, 102 foods) covers the spec's priority list, Tunisian staples (couscous, chickpeas for lablabi, fava beans, Deglet Nour dates, tuna in oil, sardines, olive oil, olives, tomato paste, baguette) and common café items (espresso, cappuccino, tea, croissant, sponge cake, doughnut) and cooking ingredients for the recipes (lamb, beef, chicken thigh, raw potato, pumpkin, peppers, garlic, parsley, harissa, cumin, butter, oils, flour, semolina, bulgur/frik, brik pastry). Harissa uses typical Tunisian "Harissa du Cap Bon" label values; frik uses bulgur and malsouka uses phyllo as the closest USDA matches, as noted on each food. Packaged products come from Open Food Facts (see above).
 
 - **"Reference values"**: per-100 g values transcribed from **USDA FoodData Central (SR Legacy)**. Each food stores the exact FoodData Central description as its source, so it can be looked up and verified at https://fdc.nal.usda.gov/. These are generic values, not label-confirmed values for a specific product. **Please spot-check entries against FDC before relying on them clinically.** A test checks every entry's calories against protein/carb/fat (Atwater factors), which catches transcription mistakes.
 - **"Typical label values"** (plain skyr): there is no USDA entry, so typical retail-label values are used, clearly marked as brand-dependent.

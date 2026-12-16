@@ -33,6 +33,9 @@ export function HomeView() {
   const starter = ["egg-boiled", "skyr-plain", "apple", "tuna-water", "oats", "banana"].map((id) => foodsById.get(id)).filter((f): f is Food => !!f);
   const showcase = quickFoods.length > 0 ? quickFoods : starter;
   const countFor = (tag: string) => foods.filter((f) => f.tags.includes(tag)).length;
+  const dishes = ["recipe-couscous-lamb", "recipe-lablabi", "recipe-ojja", "recipe-brik-egg", "recipe-makarouna", "recipe-salade-mechouia"]
+    .map((id) => foodsById.get(id))
+    .filter((f): f is Food => !!f);
 
   return (
     <div className="space-y-8">
@@ -155,6 +158,22 @@ export function HomeView() {
           ))}
         </div>
       </section>
+
+      {dishes.length > 0 && (
+        <section>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-lg font-semibold">Tunisian dishes</h2>
+            <Link href="/recipes" className="flex items-center gap-1 text-sm font-medium text-brand hover:underline">
+              All recipes, or make your own <ArrowRight className="size-4" />
+            </Link>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {dishes.map((f) => (
+              <FoodCard key={f.id} food={f} onOpen={setOpen} />
+            ))}
+          </div>
+        </section>
+      )}
 
       <section>
         <h2 className="mb-3 text-lg font-semibold">Collections</h2>
