@@ -206,7 +206,7 @@ function WeekStrip({ date, days, onPick }: { date: string; days: { date: string;
           >
             <span className={cx("text-[11px]", active ? "text-white/70" : "text-muted")}>{weekdayShort(d)}</span>
             <span className="flex h-10 w-2 items-end overflow-hidden rounded-full bg-soft/70" aria-hidden>
-              <span className={cx("w-full rounded-full", active ? "bg-emerald-300" : "bg-brand/70")} style={{ height: `${(kcal / max) * 100}%` }} />
+              <span className={cx("w-full rounded-full", active ? "bg-white" : "bg-brand/60")} style={{ height: `${(kcal / max) * 100}%` }} />
             </span>
             <span className="tabular text-[11px] font-medium">{kcal ? formatNumber(energy.value(kcal), 0) : "–"}</span>
           </button>

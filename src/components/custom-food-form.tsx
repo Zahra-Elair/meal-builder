@@ -251,10 +251,9 @@ function CustomFoodForm({ food, onClose, onSaved }: { food: Food | null; onClose
                 type="button"
                 aria-pressed={on}
                 onClick={() => set("tags", on ? s.tags.filter((t) => t !== c.id) : [...s.tags, c.id])}
-                className={cx("rounded-full px-3 py-1.5 text-sm ring-1 transition", on ? "font-medium ring-transparent" : "text-muted ring-line hover:text-ink")}
-                style={on ? { background: c.tint, color: c.color } : undefined}
+                className={cx("rounded-full px-3 py-1.5 text-sm ring-1 transition", on ? "bg-ink font-medium text-white ring-ink" : "text-muted ring-line hover:text-ink")}
               >
-                {c.icon} {c.name}
+                {c.name}
               </button>
             );
           })}

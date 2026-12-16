@@ -16,14 +16,11 @@
   --color-brand-strong: #17573f;
   --color-brand-soft: #e3f0ea;
 
-  --color-protein: #3d63dd;
-  --color-protein-soft: #e7edfd;
-  --color-carbs: #d48a1c;
-  --color-carbs-soft: #fbf0dc;
-  --color-fat: #d9566b;
-  --color-fat-soft: #fbe7ea;
-  --color-fibre: #3e9b5a;
-  --color-fibre-soft: #e4f3e8;
+  /* Macro colours are muted and used only for small markers (dots, the energy bar). */
+  --color-protein: #6f86c4;
+  --color-carbs: #cfa25a;
+  --color-fat: #c98490;
+  --color-fibre: #7aa886;
 }
 
 html {

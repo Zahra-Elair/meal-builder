@@ -163,11 +163,10 @@ export function HomeView() {
             <Link
               key={c.id}
               href={`/foods?cat=${c.id}`}
-              className="group rounded-3xl p-4 transition hover:-translate-y-0.5 hover:shadow-md"
-              style={{ background: c.tint }}
+              className="group rounded-2xl bg-surface p-4 ring-1 ring-line transition hover:ring-ink/20"
             >
-              <span className="text-2xl">{c.icon}</span>
-              <p className="mt-3 font-semibold" style={{ color: c.color }}>
+              <span className="text-xl">{c.icon}</span>
+              <p className="mt-2 font-medium">
                 {c.name}
               </p>
               <p className="text-xs text-muted">{countFor(c.id)} foods</p>

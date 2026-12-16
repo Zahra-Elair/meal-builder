@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  servingOptionLabel,
   describeSelection,
   displayGrams,
   displayKcal,
@@ -195,5 +196,12 @@ describe("labels", () => {
     expect(formatQuantity(1.5)).toBe("1½");
     expect(formatQuantity(2)).toBe("2");
     expect(formatQuantity(1.3)).toBe("1.3");
+  });
+});
+
+describe("servingOptionLabel", () => {
+  it("does not repeat an amount the name already gives", () => {
+    expect(servingOptionLabel({ id: "h", foodId: "x", name: "handful (28 g)", amount: 28, isDefault: true }, "g")).toBe("handful (28 g)");
+    expect(servingOptionLabel({ id: "e", foodId: "x", name: "large egg", amount: 50, isDefault: false }, "g")).toBe("large egg (50 g)");
   });
 });

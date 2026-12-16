@@ -177,8 +177,8 @@ function Logo({ small }: { small?: boolean }) {
   // Three stacked "blocks" — foods combined into a meal.
   return (
     <svg viewBox="0 0 32 32" className={small ? "size-7" : "size-9"} aria-hidden>
-      <rect x="2" y="17" width="13" height="13" rx="4" fill="#d48a1c" />
-      <rect x="17" y="17" width="13" height="13" rx="4" fill="#3d63dd" />
+      <rect x="2" y="17" width="13" height="13" rx="4" fill="#1f6f54" opacity="0.45" />
+      <rect x="17" y="17" width="13" height="13" rx="4" fill="#1f6f54" opacity="0.7" />
       <rect x="9.5" y="2" width="13" height="13" rx="4" fill="#1f6f54" />
     </svg>
   );

@@ -52,8 +52,7 @@ function FoodDetailBody({ food, onClose, onEdit }: { food: Food; onClose: () => 
                   key={t}
                   href={`/foods?cat=${t}`}
                   onClick={onClose}
-                  className="rounded-full px-2 py-0.5 text-xs font-medium hover:opacity-80"
-                  style={{ background: c.tint, color: c.color }}
+                  className="rounded-full bg-soft px-2 py-0.5 text-xs text-muted hover:text-ink"
                 >
                   {c.name}
                 </Link>
@@ -101,7 +100,7 @@ function FoodDetailBody({ food, onClose, onEdit }: { food: Food; onClose: () => 
       </section>
 
       {food.description && (
-        <p className="mt-4 flex gap-2 rounded-2xl bg-amber-50/70 p-3 text-sm text-amber-900">
+        <p className="mt-4 flex gap-2 rounded-2xl bg-soft/70 p-3 text-sm text-muted">
           <Info className="mt-0.5 size-4 shrink-0" />
           {food.description}
         </p>

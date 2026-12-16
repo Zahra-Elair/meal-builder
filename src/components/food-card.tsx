@@ -2,7 +2,7 @@
 
 import { Check, Heart, Plus } from "lucide-react";
 import { useState } from "react";
-import { defaultServing, formatAmount, isUnitServing, nutrientsForAmount, nutrientsForServing } from "@/lib/nutrition";
+import { defaultServing, formatAmount, namesItsAmount, nutrientsForAmount, nutrientsForServing } from "@/lib/nutrition";
 import type { Food } from "@/lib/types";
 import { Energy, FoodAvatar, MacroPills } from "./nutrition";
 import { useAppData, useDraft } from "./providers";
@@ -13,7 +13,7 @@ export type Basis = "serving" | "100";
 export function portionCaption(food: Food, basis: Basis): string {
   if (basis === "100") return `per 100 ${food.baseUnit}`;
   const s = defaultServing(food);
-  return isUnitServing(s.name, food.baseUnit) ? `per ${s.name}` : `per ${s.name} (${formatAmount(s.amount, food.baseUnit)})`;
+  return namesItsAmount(s.name, food.baseUnit) ? `per ${s.name}` : `per ${s.name} (${formatAmount(s.amount, food.baseUnit)})`;
 }
 
 export function FoodCard({ food, basis = "serving", onOpen }: { food: Food; basis?: Basis; onOpen: (food: Food) => void }) {

@@ -115,7 +115,6 @@ export function FoodLibrary({
         <div ref={chipsRef} className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0" role="tablist" aria-label="Collections">
           {chips.map((c) => {
             const active = category === c.id;
-            const color = CATEGORY_BY_ID.get(c.id);
             return (
               <button
                 key={c.id}
@@ -125,11 +124,9 @@ export function FoodLibrary({
                 onClick={() => pickCategory(c.id)}
                 className={cx(
                   "shrink-0 rounded-full px-3.5 py-2 text-sm whitespace-nowrap transition",
-                  active ? "font-medium text-white shadow-sm" : "bg-surface text-muted ring-1 ring-line hover:text-ink",
+                  active ? "bg-ink font-medium text-white" : "bg-surface text-muted ring-1 ring-line hover:text-ink",
                 )}
-                style={active ? { background: color?.color ?? "#1d2320" } : undefined}
               >
-                {c.icon && <span className="mr-1">{c.icon}</span>}
                 {c.label}
               </button>
             );

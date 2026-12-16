@@ -168,7 +168,12 @@ export function isUnitServing(name: string, unit: BaseUnit): boolean {
   return new RegExp(`^\\d*\\.?\\d*\\s*${unit}$`).test(name.trim());
 }
 
+/** True when the serving's name already states its amount, e.g. "100 g" or "handful (28 g)". */
+export function namesItsAmount(name: string, unit: BaseUnit): boolean {
+  return isUnitServing(name, unit) || /\(\s*\d[^)]*\)\s*$/.test(name);
+}
+
 export function servingOptionLabel(serving: Serving, unit: BaseUnit): string {
-  if (isUnitServing(serving.name, unit)) return serving.name;
+  if (namesItsAmount(serving.name, unit)) return serving.name;
   return `${serving.name} (${formatAmount(serving.amount, unit)})`;
 }
