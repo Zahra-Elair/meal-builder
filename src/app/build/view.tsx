@@ -4,6 +4,7 @@ import { BookmarkPlus, CalendarCheck, Plus, RotateCcw, Trash2, X } from "lucide-
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { DescribeMeal } from "@/components/describe-meal";
 import { FoodLibrary } from "@/components/food-library";
 import { Energy, FoodAvatar, MacroPills, NutritionDashboard, useEnergy } from "@/components/nutrition";
 import { useAppData, useDraft } from "@/components/providers";
@@ -104,6 +105,7 @@ export function BuilderView() {
         )}
 
         <MealHeader />
+        <DescribeMeal />
 
         {/* Mobile: compact live totals that stay in view while scrolling */}
         <div className="sticky top-14 z-10 -mx-4 mt-4 bg-canvas/95 px-4 py-2 backdrop-blur sm:mx-0 sm:px-0 lg:top-0 xl:hidden">

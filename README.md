@@ -38,8 +38,20 @@ You can browse foods and build meals without an account. Create an account (top-
 | Variable | Default | Purpose |
 |---|---|---|
 | `DATABASE_PATH` | `./data/meal-builder.db` | SQLite database file |
+| `AI_BASE_URL` | _(unset)_ | Optional. OpenAI-compatible endpoint for the "Describe your meal" AI reader |
+| `AI_MODEL` | _(unset)_ | Optional. Model name at that provider |
+| `AI_API_KEY` | _(unset)_ | Optional. Provider key (not needed for a local Ollama) |
 
-See `.env.example`. Nothing else is required. There are no third-party integrations.
+See `.env.example`. Nothing is required: without the `AI_*` settings the app uses its built-in matching.
+
+## Describe your meal (optional AI)
+
+In the meal builder you can type what you ate, for example *"2 boiled eggs, a slice of whole-wheat bread and 150 g skyr"*. The app finds each food in the library with a portion, shows them for review (each with a dropdown to pick a different match), and adds the ticked ones to the meal.
+
+- **Built-in matching (default, no setup):** reads counts (`2`, `a`, `half`, `½`), weights and volumes (`150 g`, `200ml`), portion words (`slice`, `glass`, `handful`) and finds foods with the library search.
+- **AI reader (optional, free providers):** set `AI_BASE_URL`, `AI_MODEL` and `AI_API_KEY` in `.env.local` and restart `npm run dev`. Any OpenAI-compatible Chat Completions endpoint works: Google Gemini's free tier, Groq's free tier, or Ollama running locally. `.env.example` has ready-made settings for each. Free hosted tiers have rate limits, and some providers may use free-tier prompts to improve their models; Ollama keeps everything on your computer.
+
+The model only chooses foods and portions from the library catalogue. Every id it returns is checked on the server (`fromAiItems` in `src/lib/meal-text.ts`), unknown foods are shown as "not in your library", and all nutrition comes from the library's stored values, never from the model. If the provider fails, the app falls back to built-in matching. The key stays on the server (`src/server/ai.ts`, route `POST /api/ai/meal-text`).
 
 ## Architecture
 
