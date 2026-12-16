@@ -22,7 +22,9 @@ export type VerificationStatus =
   /** Entered by the user from their own product label. */
   | "label"
   /** Entered by the user without a stated source. */
-  | "user";
+  | "user"
+  /** Packaged product label values typed in by Open Food Facts contributors. */
+  | "community-label";
 
 export interface Serving {
   id: string;

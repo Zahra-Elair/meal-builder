@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "db:migrate": "tsx --conditions=react-server scripts/db.ts migrate",
     "db:seed": "tsx --conditions=react-server scripts/db.ts seed",
-    "db:reset": "tsx --conditions=react-server scripts/db.ts reset"
+    "db:reset": "tsx --conditions=react-server scripts/db.ts reset",
+    "data:import-off": "tsx scripts/import-off.ts"
   },
   "dependencies": {
     "lucide-react": "^1.92.0",

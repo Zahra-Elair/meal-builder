@@ -1,6 +1,11 @@
 import type { DatabaseSync } from "node:sqlite";
 import { createHash } from "node:crypto";
-import { SEED_FOODS } from "../data/foods";
+import { SEED_FOODS, type SeedFood } from "../data/foods";
+import { offSeedFoods, type CuratedProduct } from "../data/off";
+import offTunisia from "../data/off-tunisia.json";
+
+/** Everything in the public library: the hand-checked generic foods, then packaged products. */
+export const LIBRARY_FOODS: SeedFood[] = [...SEED_FOODS, ...offSeedFoods(offTunisia.products as CuratedProduct[])];
 
 const FRACTIONS: Record<string, string> = { "½": " half ", "¼": " quarter ", "¾": " three-quarter ", "⅛": " eighth " };
 
@@ -28,18 +33,18 @@ function uniqueIds(names: string[]): string[] {
  * seed data changed (tracked by a hash in `meta`). Pass force=true to re-apply regardless.
  */
 export function seedFoods(db: DatabaseSync, force = false): { applied: boolean; count: number } {
-  const hash = createHash("sha256").update(JSON.stringify(SEED_FOODS)).digest("hex");
+  const hash = createHash("sha256").update(JSON.stringify(LIBRARY_FOODS)).digest("hex");
   const current = db.prepare("SELECT value FROM meta WHERE key = 'seed_hash'").get() as { value: string } | undefined;
-  if (!force && current?.value === hash) return { applied: false, count: SEED_FOODS.length };
+  if (!force && current?.value === hash) return { applied: false, count: LIBRARY_FOODS.length };
 
   const now = new Date().toISOString();
   const upsertFood = db.prepare(`
     INSERT INTO foods (id, owner_id, name, brand, description, emoji, image_url, base_unit,
       kcal_100, protein_100, carbs_100, fat_100, fibre_100, tags_json, state, data_source,
       verification_status, default_serving_id, created_at, updated_at, deleted_at)
-    VALUES (?, NULL, ?, NULL, ?, ?, NULL, 'g', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+    VALUES (?, NULL, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
     ON CONFLICT(id) DO UPDATE SET
-      name=excluded.name, description=excluded.description, emoji=excluded.emoji,
+      name=excluded.name, brand=excluded.brand, base_unit=excluded.base_unit, description=excluded.description, emoji=excluded.emoji,
       kcal_100=excluded.kcal_100, protein_100=excluded.protein_100, carbs_100=excluded.carbs_100,
       fat_100=excluded.fat_100, fibre_100=excluded.fibre_100, tags_json=excluded.tags_json,
       state=excluded.state, data_source=excluded.data_source,
@@ -52,16 +57,23 @@ export function seedFoods(db: DatabaseSync, force = false): { applied: boolean; 
 
   db.exec("BEGIN");
   try {
-    for (const f of SEED_FOODS) {
+    for (const f of LIBRARY_FOODS) {
       const ids = uniqueIds(f.servings.map((s) => s.name));
       const servings = f.servings.map((s, i) => ({ ...s, id: `${f.id}:${ids[i]}`, order: i }));
       const def = servings.find((s) => s.isDefault) ?? servings[0];
       const [kcal, protein, carbs, fat, fibre] = f.per100;
-      upsertFood.run(f.id, f.name, f.description ?? null, f.emoji, kcal, protein, carbs, fat, fibre,
+      upsertFood.run(f.id, f.name, f.brand ?? null, f.description ?? null, f.emoji, f.baseUnit ?? "g", kcal, protein, carbs, fat, fibre,
         JSON.stringify(f.tags), f.state, f.dataSource, f.verification, def.id, now, now);
       // Meal items snapshot serving sizes, so replacing serving rows never alters history.
       deleteServings.run(f.id);
       for (const s of servings) insertServing.run(s.id, f.id, s.name, s.amount, s.id === def.id ? 1 : 0, s.order);
+    }
+    // Packaged products dropped from a newer import are hidden, not deleted, so meals that
+    // used them keep working.
+    const ids = new Set(LIBRARY_FOODS.map((f) => f.id));
+    const hide = db.prepare("UPDATE foods SET deleted_at = ? WHERE id = ?");
+    for (const row of db.prepare("SELECT id FROM foods WHERE owner_id IS NULL AND deleted_at IS NULL AND id LIKE 'off-%'").all() as { id: string }[]) {
+      if (!ids.has(row.id)) hide.run(now, row.id);
     }
     db.prepare("INSERT INTO meta (key, value) VALUES ('seed_hash', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(hash);
     db.exec("COMMIT");
@@ -69,5 +81,5 @@ export function seedFoods(db: DatabaseSync, force = false): { applied: boolean; 
     db.exec("ROLLBACK");
     throw err;
   }
-  return { applied: true, count: SEED_FOODS.length };
+  return { applied: true, count: LIBRARY_FOODS.length };
 }

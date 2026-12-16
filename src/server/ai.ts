@@ -4,7 +4,7 @@ import "server-only";
 // Configure with AI_BASE_URL, AI_MODEL and, for hosted providers, AI_API_KEY.
 // The key stays on the server; the browser only ever talks to /api/ai/meal-text.
 
-import { fromAiItems, parseMealText, type DetectedItem } from "@/lib/meal-text";
+import { candidateFoods, fromAiItems, parseMealText, type DetectedItem } from "@/lib/meal-text";
 import { isUnitServing } from "@/lib/nutrition";
 import type { Food } from "@/lib/types";
 
@@ -23,7 +23,7 @@ export function aiConfig(env: NodeJS.ProcessEnv = process.env): AiConfig | null 
 
 const SYSTEM_PROMPT = `You read short descriptions of what someone ate and match each food to a catalogue.
 
-Each catalogue line is: food id | food name | servings as servingId=name (size). The default serving is marked with *.
+Each catalogue line is: food id | food name (brand, for packaged products) | servings as servingId=name (size). The default serving is marked with *.
 
 Reply with JSON only, in this shape:
 {"items":[{"text":"words from the description","foodId":"catalogue food id or null","servingId":"catalogue serving id or null","quantity":1,"grams":null}]}
@@ -35,8 +35,9 @@ Rules:
 - A count or a portion word ("2 eggs", "a slice of bread", "a glass of milk") picks the matching serving and sets "quantity" to the count. Fractions count too: "half a" or "½" = 0.5, "a quarter of" = 0.25, "one and a half" = 1.5. With no portion word, use the default serving.
 - If the food is in the catalogue but none of its servings fits the words (for example "weight only" foods, or "half a chicken breast"), still use its foodId, with servingId null, grams null and "quantity" set to the count. The app then applies the food's default portion.
 - Only fill "grams" with a weight or volume the description states. Never estimate one.
+- Use a packaged product only when the description names its brand or product (e.g. "a Danette", "Délice yogurt"); otherwise prefer the generic food.
 - Prefer the plain, everyday form of a food when the description doesn't say otherwise (cooked rice over dry rice, whole egg over egg white).
-- Local and alternative names: lablabi = chickpeas, khobz / tabouna = baguette (bread), ful / foul = fava beans, pois chiche / garbanzo = chickpeas, yoghurt = yogurt, courgette = zucchini, aubergine = eggplant, prawns = shrimp, porridge / oatmeal = oats.
+- Local and alternative names: lablabi = chickpeas, khobz / tabouna = baguette (bread), ful / foul = fava beans, pois chiche / garbanzo = chickpeas, yoghurt = yogurt, courgette = zucchini, aubergine = eggplant, prawns = shrimp, porridge / oatmeal = oats, café / kahwa = coffee, capucin = cappuccino, bambalouni = doughnut, génoise = sponge cake.
 - If a food is not in the catalogue, still include it with foodId null.
 - Never add foods that were not mentioned. Ignore drinks or items with no food in them only if the catalogue has nothing close.`;
 
@@ -105,8 +106,18 @@ export interface MealTextResult {
 /** AI when configured, otherwise (or if the provider fails) the built-in reader. */
 export async function readMealText(text: string, foods: Food[], config = aiConfig()): Promise<MealTextResult> {
   if (config) {
+    const candidates = candidateFoods(text, foods);
     try {
-      return { items: await readWithAi(config, text, foods), source: "ai", notice: null };
+      let items: DetectedItem[];
+      try {
+        items = await readWithAi(config, text, candidates);
+      } catch (err) {
+        // Free tiers often answer "busy" (429/503) for a moment: retry once before falling back.
+        if (!/returned (429|500|502|503)/.test((err as Error).message)) throw err;
+        await new Promise((r) => setTimeout(r, 1500));
+        items = await readWithAi(config, text, candidates);
+      }
+      return { items, source: "ai", notice: null };
     } catch (err) {
       console.warn(String((err as Error).message));
       return { items: parseMealText(text, foods), source: "basic", notice: "The AI reader isn't available right now, so basic matching was used." };

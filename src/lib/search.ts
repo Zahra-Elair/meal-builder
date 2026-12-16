@@ -5,7 +5,7 @@ import { CATEGORY_BY_ID } from "@/data/categories";
 import type { Food } from "./types";
 
 export function normalise(s: string): string {
-  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").trim();
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim();
 }
 
 /** Common alternative names and spellings. */
@@ -28,6 +28,16 @@ const SYNONYMS: Record<string, string[]> = {
   ful: ["fava"],
   foul: ["fava"],
   khobz: ["baguette", "bread"],
+  coffee: ["espresso", "cappuccino", "coffee"],
+  cafe: ["coffee", "espresso"],
+  capucin: ["cappuccino"],
+  cappucino: ["cappuccino"],
+  capuccino: ["cappuccino"],
+  capucino: ["cappuccino"],
+  expresso: ["espresso"],
+  bambalouni: ["doughnut"],
+  donut: ["doughnut"],
+  genoise: ["sponge"],
 };
 
 /** Levenshtein distance ≤ 1 (one insert, delete or substitution). */
@@ -87,11 +97,17 @@ export function scoreFood(food: Food, query: string): number {
   return score;
 }
 
+/** Sort helper: generic library foods before packaged products. */
+export function packagedLast(a: Food, b: Food): number {
+  return Number(a.verification === "community-label") - Number(b.verification === "community-label");
+}
+
 export function searchFoods(foods: Food[], query: string): Food[] {
   if (!normalise(query)) return foods;
   return foods
     .map((f) => ({ f, s: scoreFood(f, query) }))
     .filter((x) => x.s > 0)
-    .sort((a, b) => b.s - a.s || a.f.name.localeCompare(b.f.name))
+    // Equal matches: basic foods before packaged products, then by name.
+    .sort((a, b) => b.s - a.s || packagedLast(a.f, b.f) || a.f.name.localeCompare(b.f.name))
     .map((x) => x.f);
 }

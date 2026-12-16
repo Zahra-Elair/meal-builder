@@ -182,4 +182,5 @@ export const VERIFICATION_LABEL: Record<Food["verification"], { label: string; t
   "typical-label": { label: "Typical label values", tone: "bg-amber-50 text-amber-800" },
   label: { label: "From your label", tone: "bg-emerald-50 text-emerald-800" },
   user: { label: "Your values", tone: "bg-soft text-muted" },
+  "community-label": { label: "Community label values", tone: "bg-violet-50 text-violet-800" },
 };

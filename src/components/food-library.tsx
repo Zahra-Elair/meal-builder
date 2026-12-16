@@ -23,7 +23,9 @@ const SORTS: { value: Sort; label: string }[] = [
 ];
 
 /** Special filters next to the tag-driven collections. */
-const SPECIAL = { all: "All foods", favourites: "Favourites", mine: "My foods" } as const;
+const SPECIAL = { all: "All foods", favourites: "Favourites", mine: "My foods", packaged: "Packaged products" } as const;
+const PAGE = 60;
+const isPackaged = (f: Food) => f.verification === "community-label";
 
 export function FoodLibrary({
   initialCategory = "all",
@@ -58,17 +60,24 @@ export function FoodLibrary({
     let list = foods;
     if (category === "favourites") list = list.filter((f) => favourites.has(f.id));
     else if (category === "mine") list = list.filter((f) => f.isCustom);
+    else if (category === "packaged") list = list.filter(isPackaged);
     else if (category !== "all") list = list.filter((f) => f.tags.includes(category));
     list = searchFoods(list, q);
     if (sort !== "name" || !q) {
       const value = (f: Food) => (basis === "100" ? f.per100[sort as Exclude<Sort, "name">] : nutrientsForServing(f, defaultServing(f))[sort as Exclude<Sort, "name">]);
       list = [...list].sort((a, b) => {
-        if (sort === "name") return a.name.localeCompare(b.name);
+        // Basic foods first, then packaged products.
+        if (sort === "name") return Number(isPackaged(a)) - Number(isPackaged(b)) || a.name.localeCompare(b.name);
         return sort === "kcal" ? value(a) - value(b) : value(b) - value(a);
       });
     }
     return list;
   }, [foods, category, favourites, q, sort, basis]);
+
+  // Long lists render in pages; the page count resets when the filter changes.
+  const filterKey = `${category}|${q}|${sort}|${basis}`;
+  const [shown, setShown] = useState({ key: filterKey, count: PAGE });
+  const limit = shown.key === filterKey ? shown.count : PAGE;
 
   const pickCategory = (c: string) => {
     setCategory(c);
@@ -78,6 +87,7 @@ export function FoodLibrary({
   const cat = CATEGORY_BY_ID.get(category);
   const chips: { id: string; label: string; icon?: string }[] = [
     { id: "all", label: SPECIAL.all },
+    { id: "packaged", label: SPECIAL.packaged, icon: "🛒" },
     ...(user ? [{ id: "favourites", label: SPECIAL.favourites, icon: "♥" }, { id: "mine", label: SPECIAL.mine, icon: "✎" }] : []),
     ...CATEGORIES.map((c) => ({ id: c.id, label: c.name, icon: c.icon })),
   ];
@@ -193,10 +203,17 @@ export function FoodLibrary({
             {visible.length} {visible.length === 1 ? "food" : "foods"}
           </p>
           <div className={cx("grid gap-2", compact ? "sm:grid-cols-2" : "sm:grid-cols-2 xl:grid-cols-3")}>
-            {visible.map((f) => (
+            {visible.slice(0, limit).map((f) => (
               <FoodCard key={f.id} food={f} basis={basis} onOpen={setOpen} />
             ))}
           </div>
+          {visible.length > limit && (
+            <div className="mt-4 flex justify-center">
+              <Button variant="secondary" onClick={() => setShown({ key: filterKey, count: limit + PAGE * 2 })}>
+                Show more · {visible.length - limit} left
+              </Button>
+            </div>
+          )}
           {user && (
             <div className="mt-6 flex justify-center">
               <Button variant="secondary" onClick={() => setEditing({ open: true, food: null })}>

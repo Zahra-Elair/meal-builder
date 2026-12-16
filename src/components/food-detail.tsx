@@ -125,8 +125,18 @@ function FoodDetailBody({ food, onClose, onEdit }: { food: Food; onClose: () => 
         </dl>
         <div className="mt-3 text-xs text-muted">
           <span className={cx("mr-2 inline-block rounded-full px-2 py-0.5 font-medium", verification.tone)}>{verification.label}</span>
-          Source: {food.dataSource}
+          Source:{" "}
+          {food.dataSource.split(/(https:\/\/\S+)/).map((part, i) =>
+            part.startsWith("https://") ? (
+              <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="font-medium text-brand underline-offset-2 hover:underline">
+                product page
+              </a>
+            ) : (
+              part
+            ),
+          )}
           {food.verification === "reference" && ". Generic values — packaged products may differ; check the label."}
+          {food.verification === "community-label" && ". Typed in by volunteers from the label — compare with your pack."}
         </div>
       </section>
 

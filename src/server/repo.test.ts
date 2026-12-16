@@ -5,6 +5,7 @@ import { authenticate, createSession, registerUser, userIdForToken } from "./aut
 import * as repo from "./repo";
 import { SEED_FOODS } from "../data/foods";
 import { CATEGORY_IDS } from "../data/categories";
+import { LIBRARY_FOODS } from "./seed";
 
 let db: DatabaseSync;
 let alice: string;
@@ -19,18 +20,20 @@ beforeEach(() => {
 describe("seed data", () => {
   it("loads every seed food with a default serving and a source", () => {
     const foods = repo.listFoods(db, null);
-    expect(foods).toHaveLength(SEED_FOODS.length);
+    expect(foods).toHaveLength(LIBRARY_FOODS.length);
+    const basic = new Set(SEED_FOODS.map((f) => f.id));
     for (const f of foods) {
       expect(f.servings.length).toBeGreaterThan(0);
       expect(f.servings.some((s) => s.id === f.defaultServingId)).toBe(true);
       expect(f.dataSource.length).toBeGreaterThan(10);
-      expect(f.tags.length).toBeGreaterThan(0);
+      // Every basic food sits in a collection; packaged products only when their data says so.
+      if (basic.has(f.id)) expect(f.tags.length).toBeGreaterThan(0);
       for (const t of f.tags) expect(CATEGORY_IDS.has(t)).toBe(true);
     }
   });
 
   it("has unique ids and plausible energy (Atwater check within 20% or 15 kcal)", () => {
-    expect(new Set(SEED_FOODS.map((f) => f.id)).size).toBe(SEED_FOODS.length);
+    expect(new Set(LIBRARY_FOODS.map((f) => f.id)).size).toBe(LIBRARY_FOODS.length);
     for (const f of SEED_FOODS) {
       const [kcal, p, c, fat, fibre] = f.per100;
       // Fibre contributes ~2 kcal/g rather than 4; tolerate that and rounding in reference data.
@@ -47,7 +50,7 @@ describe("seed data", () => {
 
   it("is idempotent", () => {
     const db2 = openDatabase(":memory:");
-    expect(repo.listFoods(db2, null)).toHaveLength(SEED_FOODS.length);
+    expect(repo.listFoods(db2, null)).toHaveLength(LIBRARY_FOODS.length);
   });
 });
 

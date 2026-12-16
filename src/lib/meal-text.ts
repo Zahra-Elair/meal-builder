@@ -9,7 +9,7 @@
 // per-100 values; the model never supplies numbers that end up in the totals except portions.
 
 import { defaultServing } from "./nutrition";
-import { normalise, scoreFood } from "./search";
+import { normalise, packagedLast, scoreFood } from "./search";
 import type { Food } from "./types";
 
 export interface DetectedItem {
@@ -98,7 +98,7 @@ export function rankFoods(foods: Food[], phrase: string): Food[] {
   }
   const byId = new Map(foods.map((f) => [f.id, f]));
   return [...scores.entries()]
-    .sort((a, b) => b[1] - a[1] || normalise(byId.get(a[0])!.name).localeCompare(normalise(byId.get(b[0])!.name)))
+    .sort((a, b) => b[1] - a[1] || packagedLast(byId.get(a[0])!, byId.get(b[0])!) || normalise(byId.get(a[0])!.name).localeCompare(normalise(byId.get(b[0])!.name)))
     .map(([id]) => byId.get(id)!);
 }
 
@@ -229,4 +229,27 @@ export function fromAiItems(raw: unknown, foods: Food[]): DetectedItem[] {
     const base = lineFor(food, { text: label, quantity: positive(item.quantity), amount: null, ranked });
     return [serving ? { ...base, servingId: serving.id, servingAmount: serving.amount } : base];
   });
+}
+
+// ---------------------------------------------------------------------------- AI catalogue
+
+/**
+ * The foods worth showing the AI for this description: every basic and custom food, plus the
+ * packaged products that best match its words. Keeps requests small with thousands of products.
+ */
+export function candidateFoods(text: string, foods: Food[], maxPackaged = 60): Food[] {
+  const words = [...new Set(normalise(text).split(" "))].filter((w) => w.length >= 3 && !STOP_WORDS.has(w) && !PORTION_WORDS.has(singular(w)));
+  const basic: Food[] = [];
+  const scored: { food: Food; score: number }[] = [];
+  for (const f of foods) {
+    if (f.verification !== "community-label") {
+      basic.push(f);
+      continue;
+    }
+    let score = 0;
+    for (const w of words) score += Math.max(scoreFood(f, w), w === singular(w) ? 0 : scoreFood(f, singular(w)));
+    if (score > 0) scored.push({ food: f, score });
+  }
+  scored.sort((a, b) => b.score - a.score || a.food.name.localeCompare(b.food.name));
+  return [...basic, ...scored.slice(0, maxPackaged).map((s) => s.food)];
 }

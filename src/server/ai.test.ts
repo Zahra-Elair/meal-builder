@@ -111,7 +111,35 @@ describe("AI provider call", () => {
     expect(result.items[0].foodId).toBe("apple");
   });
 
-  it("keeps the catalogue compact", () => {
-    expect(catalogue(foods).length).toBeLessThan(20_000);
+  it("keeps what is sent to the AI compact, even with ~2,000 packaged products", async () => {
+    const { candidateFoods } = await import("../lib/meal-text");
+    expect(foods.length).toBeGreaterThan(1000);
+    const sent = catalogue(candidateFoods("2 eggs, a danette, a cappuccino and some milk", foods));
+    expect(sent.length).toBeLessThan(25_000);
+    expect(sent).toContain("cappuccino | Cappuccino");
+  });
+});
+
+describe("misspellings", () => {
+  it("finds the café drink, not a biscuit named after it", () => {
+    expect(parseMealText("cappucino and spong cake", foods).map((i) => i.foodId)).toEqual(["cappuccino", "sponge-cake"]);
+  });
+});
+
+describe("AI catalogue", () => {
+  it("sends every basic food plus only matching packaged products", async () => {
+    const { candidateFoods } = await import("../lib/meal-text");
+    const packaged = (id: string, name: string, brand: string): Food => ({
+      ...byId("yogurt-plain"),
+      id,
+      name,
+      brand,
+      verification: "community-label",
+    });
+    const library = [...foods, packaged("off-1", "Danette chocolat", "Danone"), packaged("off-2", "Jus d'orange", "Vitalait")];
+    const picked = candidateFoods("a danette and an apple", library).map((f) => f.id);
+    expect(picked).toContain("off-1");
+    expect(picked).not.toContain("off-2");
+    expect(picked).toContain("apple");
   });
 });

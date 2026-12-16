@@ -53,6 +53,15 @@ In the meal builder you can type what you ate, for example *"2 boiled eggs, a sl
 
 The model only chooses foods and portions from the library catalogue. Every id it returns is checked on the server (`fromAiItems` in `src/lib/meal-text.ts`), unknown foods are shown as "not in your library", and all nutrition comes from the library's stored values, never from the model. If the provider fails, the app falls back to built-in matching. The key stays on the server (`src/server/ai.ts`, route `POST /api/ai/meal-text`).
 
+## Packaged products (Open Food Facts)
+
+Besides the hand-checked basic foods in `src/data/foods.ts`, the library includes packaged products sold in Tunisia, imported from [Open Food Facts](https://world.openfoodfacts.org), the free, collaborative database of food labels. They live in `src/data/off-tunisia.json` and appear under **Packaged products** in the library and in search, labelled *Community label values* with a link to each product page.
+
+- **Refresh them:** `npm run data:import-off` (about a minute), then restart the app.
+- **What's kept:** only products with a name, a barcode, and energy, protein, carbohydrate and fat per 100 g/ml that pass sanity checks (no impossible values; energy within 35% of what protein, carbs and fat imply). The script prints how many were skipped and why. Rules: `curateProduct` in `src/data/off.ts`.
+- **Caveats:** values are typed in by volunteers and can contain mistakes, so the app tells users to compare with their pack. A missing fibre value counts as 0 g and the food says so. Collections for these products come from fixed thresholds per 100 (protein ≥ 10 g supplying ≥ 20% of energy, ≤ 60 kcal, fibre ≥ 6 g) and their Open Food Facts categories.
+- **Licence:** Open Food Facts data is © Open Food Facts contributors, made available under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). `src/data/off-tunisia.json` is a derived database under the same licence; product images are not included.
+
 ## Architecture
 
 | Layer | Choice | Why |
@@ -105,7 +114,7 @@ Recently used foods are derived from logged meals.
 
 ## Food data: sources and assumptions
 
-The seed library (`src/data/foods.ts`, 72 foods) covers the spec's priority list plus Tunisian staples (couscous, chickpeas for lablabi, fava beans, Deglet Nour dates, tuna in oil, sardines, olive oil, olives, tomato paste, baguette).
+The basic library (`src/data/foods.ts`, 80 foods) covers the spec's priority list, Tunisian staples (couscous, chickpeas for lablabi, fava beans, Deglet Nour dates, tuna in oil, sardines, olive oil, olives, tomato paste, baguette) and common café items (espresso, cappuccino, tea, croissant, sponge cake, doughnut). Packaged products come from Open Food Facts (see above).
 
 - **"Reference values"**: per-100 g values transcribed from **USDA FoodData Central (SR Legacy)**. Each food stores the exact FoodData Central description as its source, so it can be looked up and verified at https://fdc.nal.usda.gov/. These are generic values, not label-confirmed values for a specific product. **Please spot-check entries against FDC before relying on them clinically.** A test checks every entry's calories against protein/carb/fat (Atwater factors), which catches transcription mistakes.
 - **"Typical label values"** (plain skyr): there is no USDA entry, so typical retail-label values are used, clearly marked as brand-dependent.

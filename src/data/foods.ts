@@ -16,7 +16,7 @@
 // Adding foods: append an entry here and restart the app (or run `npm run db:seed`).
 // No other code changes are needed.
 
-import type { VerificationStatus } from "@/lib/types";
+import type { BaseUnit, VerificationStatus } from "@/lib/types";
 
 export interface SeedServing {
   name: string;
@@ -27,6 +27,9 @@ export interface SeedServing {
 export interface SeedFood {
   id: string;
   name: string;
+  brand?: string | null;
+  /** Defaults to "g". */
+  baseUnit?: BaseUnit;
   emoji: string;
   state: string | null;
   tags: string[];
@@ -39,6 +42,8 @@ export interface SeedFood {
 }
 
 const USDA = (description: string) => `USDA FoodData Central (SR Legacy): ${description}`;
+const FNDDS = (description: string) => `USDA FoodData Central (FNDDS survey foods): ${description}`;
+const TYPICAL_PORTION = "Portion weights are typical sizes, not measured; enter your own weight when it matters.";
 
 /** Every food also gets a plain "100 g" option; first serving is default unless flagged. */
 function food(
@@ -294,4 +299,32 @@ export const SEED_FOODS: SeedFood[] = [
   food("honey", "Honey", "🍯", null, ["carbs"], [304, 0.3, 82.4, 0, 0.2],
     [{ name: "tbsp", amount: 21 }, { name: "tsp", amount: 7 }],
     USDA("Honey")),
+
+  // ---------------------------------------------------------------- Café drinks & pastries
+  food("espresso", "Espresso", "☕", null, ["low-calorie"], [9, 0.12, 1.67, 0.18, 0],
+    [{ name: "single shot (30 ml)", amount: 30 }, { name: "double shot (60 ml)", amount: 60 }],
+    USDA("Beverages, coffee, brewed, espresso, restaurant-prepared (FDC 171891)"), { description: TYPICAL_PORTION }),
+  food("coffee-brewed", "Coffee, black (filter)", "☕", null, ["low-calorie"], [1, 0.12, 0, 0.02, 0],
+    [{ name: "cup (240 ml)", amount: 240 }],
+    USDA("Beverages, coffee, brewed, prepared with tap water (FDC 171890)"), { description: TYPICAL_PORTION }),
+  food("cappuccino", "Cappuccino", "☕", null, ["low-calorie"], [27, 1.71, 2.75, 0.99, 0],
+    [{ name: "cup (180 ml)", amount: 180 }, { name: "large cup (350 ml)", amount: 350 }],
+    FNDDS("Coffee, Cappuccino (FDC 2710472), made with whole milk, no sugar"),
+    { description: `Made with whole milk and no sugar; add sugar separately. ${TYPICAL_PORTION}` }),
+  food("tea-black", "Tea, black (no sugar)", "🍵", null, ["low-calorie"], [1, 0, 0.3, 0, 0],
+    [{ name: "cup (240 ml)", amount: 240 }],
+    USDA("Beverages, tea, black, brewed, prepared with tap water (FDC 173227)"), { description: TYPICAL_PORTION }),
+  food("sponge-cake", "Sponge cake", "🍰", null, ["carbs"], [290, 5.4, 61, 2.7, 0.5],
+    [{ name: "slice", amount: 38 }],
+    USDA("Cake, sponge, commercially prepared (FDC 172706)"), { description: TYPICAL_PORTION }),
+  food("croissant", "Croissant, butter", "🥐", null, ["carbs"], [406, 8.2, 45.8, 21, 2.6],
+    [{ name: "medium croissant", amount: 57 }, { name: "small croissant", amount: 42 }],
+    USDA("Croissants, butter (FDC 174987)"), { description: TYPICAL_PORTION }),
+  food("pain-au-chocolat", "Pain au chocolat (chocolate croissant)", "🥐", null, ["carbs"], [421, 7.4, 49.4, 22.79, 3.3],
+    [{ name: "pastry", amount: 60 }],
+    FNDDS("Croissant, chocolate (FDC 2707680)"), { description: TYPICAL_PORTION }),
+  food("doughnut", "Doughnut, sugared (bambalouni-style)", "🍩", null, ["carbs"], [426, 5.2, 50.8, 22.9, 1.5],
+    [{ name: "medium doughnut", amount: 45 }],
+    USDA("Doughnuts, cake-type, plain, sugared or glazed (FDC 174992)"),
+    { description: `Generic sugared doughnut; homemade bambalouni varies. ${TYPICAL_PORTION}` }),
 ];
